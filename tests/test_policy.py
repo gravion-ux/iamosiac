@@ -234,3 +234,45 @@ def test_finding_schema_is_consistent_across_rules():
         }
         assert finding["sid"] == "Broad"
         assert finding["statement_index"] == 0
+
+def test_not_principal_grant_is_flagged():
+    findings = analyze_policy(
+        {
+            "Statement": {
+                "Effect": "Allow",
+                "NotPrincipal": {"AWS": "arn:aws:iam::123456789012:user/blocked"},
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::bucket/*",
+            }
+        }
+    )
+    finding = next(item for item in findings if item["rule_id"] == "CG003")
+    assert finding["severity"] == "high"
+    assert finding["not_principal"] == ["arn:aws:iam::123456789012:user/blocked"]
+
+
+def test_deny_statement_with_not_principal_is_not_flagged():
+    findings = analyze_policy(
+        {
+            "Statement": {
+                "Effect": "Deny",
+                "NotPrincipal": {"AWS": "arn:aws:iam::123456789012:user/blocked"},
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::bucket/*",
+            }
+        }
+    )
+    assert findings == []
+
+
+def test_edges_expose_not_principal_list():
+    edges = policy_edges(
+        {
+            "Statement": {
+                "Effect": "Allow",
+                "NotPrincipal": ["arn:aws:iam::123456789012:user/blocked"],
+                "Action": "s3:GetObject",
+            }
+        }
+    )
+    assert edges[0]["not_principal"] == ["arn:aws:iam::123456789012:user/blocked"]

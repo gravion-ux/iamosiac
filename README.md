@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | `CG001` | Wildcard action (`*`) or wildcard resource (`*`) in an `Allow` statement | `high` when both are wildcards, otherwise `medium` |
 | `CG002` | Wildcard principal (`*`) in an `Allow` statement | `high` together with a wildcard action or resource, otherwise `medium` |
-| `CG003` | `Allow` statement that grants by exclusion (`NotAction` / `NotResource`) | `high` |
+| `CG003` | `Allow` statement that grants by exclusion (`NotAction` / `NotResource` / `NotPrincipal`) | `high` |
 
 `Deny` statements are never reported: they remove permissions instead of granting them.
 Every finding carries the `statement_index` of the statement in the exported file, so a
