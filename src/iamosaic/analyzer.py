@@ -7,7 +7,7 @@ Rule catalogue
 --------------
 CG001  wildcard action or wildcard resource in an Allow statement
 CG002  wildcard (public) principal in an Allow statement
-CG003  Allow statement that grants by exclusion (NotAction / NotResource)
+CG003  Allow statement that grants by exclusion (NotAction / NotResource / NotPrincipal)
 """
 from __future__ import annotations
 
@@ -129,6 +129,7 @@ def analyze_policy(policy: dict) -> list[dict]:
         not_actions = _as_list(statement.get("NotAction"))
         not_resources = _as_list(statement.get("NotResource"))
         principals = _principal_values(statement.get("Principal"))
+        not_principals = _principal_values(statement.get("NotPrincipal"))
         broad_action = any(_is_broad_action(action) for action in actions)
         wildcard_action = any(_is_wildcard_action(action) for action in actions)
         broad_resource = any(_is_broad_resource(resource) for resource in resources)
@@ -164,7 +165,7 @@ def analyze_policy(policy: dict) -> list[dict]:
                     ),
                 }
             )
-        if not_actions or not_resources:
+        if not_actions or not_resources or not_principals:
             findings.append(
                 {
                     **base,
@@ -172,8 +173,9 @@ def analyze_policy(policy: dict) -> list[dict]:
                     "severity": "high",
                     "not_action": not_actions,
                     "not_resource": not_resources,
+                    "not_principal": not_principals,
                     "recommendation": (
-                        "List the allowed actions and resources explicitly instead of "
+                        "List the allowed principals, actions and resources explicitly instead of "
                         "granting everything except an exclusion."
                     ),
                 }
@@ -195,6 +197,7 @@ def policy_edges(policy: dict) -> list[dict]:
                 "sid": statement.get("Sid"),
                 "principal": statement.get("Principal") or "unspecified",
                 "principals": _principal_values(statement.get("Principal")),
+                "not_principal": _principal_values(statement.get("NotPrincipal")),
                 "action": _as_list(statement.get("Action")),
                 "not_action": _as_list(statement.get("NotAction")),
                 "resource": _as_list(statement.get("Resource")),
